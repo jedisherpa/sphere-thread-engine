@@ -4,8 +4,10 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { sendApiError } from '../../lib/apiError.js';
 import { createAgentConfig } from '../../agents/agentConfig.js';
-import { createProjectPlanningSkill, type ProjectPlanningInput } from '../../agents/projectPlanningSkill.js';
-import { SkillRuntime } from '../../agents/skillRuntime.js';
+import {
+  createBaseExecutor,
+  type AgentExecutionResult
+} from '../../agents/baseExecutor.js';
 import { TaskGraphStore } from '../../runtime/taskGraphStore.js';
 import { SessionEventStore } from '../../runtime/sessionEventStore.js';
 import { createPlanningTaskGraph } from '../../runtime/taskGraphPlanner.js';
@@ -20,33 +22,113 @@ const createSessionSchema = z.object({
   contextNotes: z.string().trim().optional()
 });
 
+const planningSkillInputSchema = createSessionSchema.extend({
+  horizonDays: z.number().int().positive().optional(),
+  maxMilestones: z.number().int().positive().optional()
+});
+
+type PlanningSkillInput = z.infer<typeof planningSkillInputSchema>;
+
+type PlanningSkillOutput = {
+  objective: string;
+  horizonDays: number;
+  summary: string;
+  milestones: Array<{
+    milestoneId: string;
+    title: string;
+    description: string;
+    targetDay: number;
+    dependencies: string[];
+  }>;
+  nextActions: string[];
+};
+
+type OrchestrationSkillRuntime = {
+  runSkill(params: {
+    skillId: string;
+    input: unknown;
+    traceId?: string;
+    metadata?: Record<string, unknown>;
+  }): Promise<{
+    result: AgentExecutionResult<PlanningSkillOutput>;
+  }>;
+};
+
 type OrchestrationRouteOptions = {
   dataDir?: string;
-  skillRuntime?: SkillRuntime;
+  skillRuntime?: OrchestrationSkillRuntime;
 };
 
 function defaultDataDir(): string {
   return path.join(os.tmpdir(), 'competitive-parity-orchestration');
 }
 
-function buildSkillRuntime(): SkillRuntime {
-  const runtime = new SkillRuntime();
+function buildPlanningOutput(input: PlanningSkillInput): PlanningSkillOutput {
+  const horizonDays = input.horizonDays ?? 21;
+  const maxMilestones = Math.max(2, Math.min(input.maxMilestones ?? 4, 6));
+  const step = Math.max(1, Math.floor(horizonDays / maxMilestones));
+  const titles = [
+    'Analyze objective',
+    'Draft structure',
+    'Integrate execution path',
+    'Verify rollout'
+  ].slice(0, maxMilestones);
+
+  return {
+    objective: input.objective,
+    horizonDays,
+    summary: `Planning scaffold for ${input.objective}`,
+    milestones: titles.map((title, index) => ({
+      milestoneId: `m${index + 1}`,
+      title,
+      description: `${title} for ${input.objective}`,
+      targetDay: Math.min(horizonDays, (index + 1) * step),
+      dependencies: index === 0 ? [] : [`m${index}`]
+    })),
+    nextActions: [
+      'Confirm objective boundaries.',
+      'Run the next execution step against the canonical substrate.'
+    ]
+  };
+}
+
+function buildSkillRuntime(): OrchestrationSkillRuntime {
   const config = createAgentConfig({
     agentId: 'parity-stage4-planner',
     skillId: 'project_planning',
     skillKind: 'project_planning',
     displayName: 'Project Planning'
   });
-  const planningSkill = createProjectPlanningSkill({
-    config
+
+  const executor = createBaseExecutor<PlanningSkillInput, PlanningSkillOutput>({
+    validate: async ({ input }) => {
+      const parsed = planningSkillInputSchema.safeParse(input);
+      if (!parsed.success) {
+        return {
+          allowed: false,
+          code: 'PROJECT_PLAN_INPUT_INVALID',
+          message: 'Invalid project planning input.'
+        };
+      }
+      return { allowed: true };
+    },
+    execute: async ({ input }) => {
+      const parsed = planningSkillInputSchema.parse(input);
+      return buildPlanningOutput(parsed);
+    }
   });
-  runtime.registerSkill({
-    skillId: 'project_planning',
-    displayName: 'Project Planning',
-    config,
-    run: (input, context) => planningSkill.execute(input as ProjectPlanningInput, context)
-  });
-  return runtime;
+
+  return {
+    runSkill: async ({ skillId, input, traceId, metadata }) => ({
+      result: await executor.execute({
+        config,
+        intent: `skill.${skillId}.run`,
+        input: input as PlanningSkillInput,
+        traceId,
+        metadata
+      })
+    })
+  };
 }
 
 export function createOrchestrationRoutes(options: OrchestrationRouteOptions = {}): Router {
@@ -77,7 +159,7 @@ export function createOrchestrationRoutes(options: OrchestrationRouteOptions = {
       return createExecutionResultEnvelope({
         status: run.result.status === 'blocked' ? 'blocked' : 'error',
         errorCode: 'orchestration_skill_failed',
-        errorMessage: run.result.status === 'success' ? undefined : run.result.message,
+        errorMessage: run.result.message,
         evidence: []
       });
     }
@@ -86,7 +168,7 @@ export function createOrchestrationRoutes(options: OrchestrationRouteOptions = {
   router.post('/api/v1/orchestration/sessions', async (req, res) => {
     const parsed = createSessionSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
-      sendApiError(res, 400, 'INVALID_ORCHESTRATION_REQUEST', 'Invalid orchestration request.', {
+      sendApiError(req, res, 400, 'INVALID_ORCHESTRATION_REQUEST', 'Invalid orchestration request.', false, {
         issues: parsed.error.issues
       });
       return;
@@ -106,7 +188,7 @@ export function createOrchestrationRoutes(options: OrchestrationRouteOptions = {
         summary
       });
     } catch (error) {
-      sendApiError(res, 500, 'ORCHESTRATION_CREATE_FAILED', 'Failed to create orchestration session.', {
+      sendApiError(req, res, 500, 'ORCHESTRATION_CREATE_FAILED', 'Failed to create orchestration session.', false, {
         message: error instanceof Error ? error.message : String(error)
       });
     }
@@ -127,7 +209,7 @@ export function createOrchestrationRoutes(options: OrchestrationRouteOptions = {
         summary
       });
     } catch (error) {
-      sendApiError(res, 404, 'ORCHESTRATION_SESSION_NOT_FOUND', 'Orchestration session not found.', {
+      sendApiError(req, res, 404, 'ORCHESTRATION_SESSION_NOT_FOUND', 'Orchestration session not found.', false, {
         message: error instanceof Error ? error.message : String(error)
       });
     }

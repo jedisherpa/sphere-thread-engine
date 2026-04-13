@@ -311,6 +311,7 @@ export function createExecutionResultEnvelope(input: {
   output?: unknown;
   errorCode?: string;
   errorMessage?: string;
+  verification?: VerificationOutcomeRecord;
   evidence?: ExecutionEvidenceRecord[];
 }): ExecutionResultEnvelope {
   return executionResultEnvelopeSchema.parse({
@@ -325,6 +326,7 @@ export function createExecutionResultEnvelope(input: {
     output: input.output,
     errorCode: input.errorCode,
     errorMessage: input.errorMessage,
+    verification: input.verification,
     evidence: input.evidence ?? []
   });
 }

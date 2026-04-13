@@ -2,6 +2,7 @@ import { mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { createExecutionResultEnvelope } from './competitiveParityContracts.js';
 import { TaskGraphStore } from './taskGraphStore.js';
 import { SessionEventStore } from './sessionEventStore.js';
 import { TaskGraphExecutor } from './taskGraphExecutor.js';
@@ -17,16 +18,13 @@ describe('taskGraphExecutor', () => {
       taskGraphStore,
       sessionEventStore,
       maxConcurrency: 2,
-      runSkillNode: async ({ nodeId }) => ({
-        schemaVersion: 'competitive-parity-foundations.v1',
-        status: 'success',
-        approvalStatus: 'not_required',
+      runSkillNode: async ({ nodeId }) =>
+        createExecutionResultEnvelope({
         output: {
           summary: `completed ${nodeId}`
         },
-        artifacts: [],
         evidence: []
-      })
+        })
     });
 
     const graph = createPlanningTaskGraph({
