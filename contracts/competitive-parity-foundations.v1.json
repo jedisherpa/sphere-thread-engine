@@ -33,6 +33,16 @@
     "retrieval",
     "executionPolicy"
   ],
+  "retrievalContractFields": [
+    "query",
+    "threshold",
+    "candidates",
+    "sourceKind",
+    "score",
+    "reasoning",
+    "freshnessSensitive",
+    "sources"
+  ],
   "approvalHookOutcomes": [
     "allow",
     "approval_required",

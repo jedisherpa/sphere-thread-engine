@@ -81,6 +81,39 @@ export const verificationOutcomeRecordSchema = z.object({
 });
 export type VerificationOutcomeRecord = z.infer<typeof verificationOutcomeRecordSchema>;
 
+export const retrievedCandidateSourceKindSchema = z.enum([
+  'local_tool',
+  'mcp_tool',
+  'cached_web'
+]);
+export type RetrievedCandidateSourceKind = z.infer<typeof retrievedCandidateSourceKindSchema>;
+
+export const cachedWebSourceRecordSchema = z.object({
+  title: z.string().trim().min(1),
+  url: z.string().trim().min(1)
+});
+export type CachedWebSourceRecord = z.infer<typeof cachedWebSourceRecordSchema>;
+
+export const retrievedToolCandidateRecordSchema = z.object({
+  toolId: z.string().trim().min(1),
+  displayName: z.string().trim().min(1),
+  sourceKind: retrievedCandidateSourceKindSchema.default('local_tool'),
+  score: z.number(),
+  reasoning: z.string().trim().min(1),
+  inputSchema: z.unknown().optional(),
+  executionPolicy: z.unknown().optional(),
+  freshnessSensitive: z.boolean().default(false),
+  sources: z.array(cachedWebSourceRecordSchema).default([])
+});
+export type RetrievedToolCandidateRecord = z.infer<typeof retrievedToolCandidateRecordSchema>;
+
+export const toolRetrievalPlanRecordSchema = z.object({
+  query: z.string().trim().min(1),
+  threshold: z.number(),
+  candidates: z.array(retrievedToolCandidateRecordSchema).default([])
+});
+export type ToolRetrievalPlanRecord = z.infer<typeof toolRetrievalPlanRecordSchema>;
+
 export const executionResultEnvelopeSchema = z.object({
   schemaVersion: z.literal(COMPETITIVE_PARITY_SCHEMA_VERSION),
   status: executionStatusSchema.default('success'),

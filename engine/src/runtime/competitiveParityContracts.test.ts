@@ -6,6 +6,7 @@ import {
   createExecutionRequestEnvelope,
   createRuntimeQueryTrace,
   executionTraceEnvelopeSchema,
+  toolRetrievalPlanRecordSchema,
   runtimePreDispatchDecisionSchema,
   sessionEventRecordSchema
 } from './competitiveParityContracts.js';
@@ -47,6 +48,16 @@ describe('competitiveParityContracts', () => {
     const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
     expect(fixture.schemaVersion).toBe(COMPETITIVE_PARITY_SCHEMA_VERSION);
     expect(fixture.approvalHookOutcomes).toEqual(['allow', 'approval_required', 'blocked']);
+    expect(fixture.retrievalContractFields).toEqual([
+      'query',
+      'threshold',
+      'candidates',
+      'sourceKind',
+      'score',
+      'reasoning',
+      'freshnessSensitive',
+      'sources'
+    ]);
   });
 
   it('round-trips session event primitives', () => {
@@ -89,5 +100,33 @@ describe('competitiveParityContracts', () => {
     });
     expect(trace.result.degraded).toBe(true);
     expect(trace.result.actualIsolation).toBe('in_process');
+  });
+
+  it('parses retrieval plans with cached web source attribution', () => {
+    const plan = toolRetrievalPlanRecordSchema.parse({
+      query: 'installer runtime debugging',
+      threshold: 0.2,
+      candidates: [
+        {
+          toolId: 'cached_web_result',
+          displayName: 'Cached Web Result',
+          sourceKind: 'cached_web',
+          score: 0.88,
+          reasoning: 'matched attributed cached research',
+          freshnessSensitive: true,
+          sources: [
+            {
+              title: 'Runtime setup notes',
+              url: 'https://example.com/runtime-setup'
+            }
+          ]
+        }
+      ]
+    });
+
+    expect(plan.candidates[0]).toMatchObject({
+      sourceKind: 'cached_web',
+      freshnessSensitive: true
+    });
   });
 });
