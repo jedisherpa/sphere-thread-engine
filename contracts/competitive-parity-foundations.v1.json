@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "competitive-parity-foundations.v1",
+  "executionRequestFields": [
+    "schemaVersion",
+    "operation",
+    "traceId",
+    "subSphereId",
+    "payload",
+    "isolation",
+    "approvalRequirement"
+  ],
+  "executionResultFields": [
+    "schemaVersion",
+    "status",
+    "approvalStatus",
+    "output",
+    "errorCode",
+    "errorMessage",
+    "artifacts",
+    "evidence",
+    "verification"
+  ],
+  "toolContractFields": [
+    "inputSchema",
+    "examples",
+    "retrieval",
+    "executionPolicy"
+  ],
+  "approvalHookOutcomes": [
+    "allow",
+    "approval_required",
+    "blocked"
+  ]
+}

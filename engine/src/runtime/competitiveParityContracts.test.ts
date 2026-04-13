@@ -1,0 +1,65 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  COMPETITIVE_PARITY_SCHEMA_VERSION,
+  createExecutionRequestEnvelope,
+  createRuntimeQueryTrace,
+  executionTraceEnvelopeSchema,
+  runtimePreDispatchDecisionSchema,
+  sessionEventRecordSchema
+} from './competitiveParityContracts.js';
+
+describe('competitiveParityContracts', () => {
+  it('builds execution traces that satisfy the shared schema', () => {
+    const trace = createRuntimeQueryTrace({
+      subSphereId: 'sphere-1',
+      query: 'status',
+      providerId: 'qwen_local',
+      outputText: 'ok'
+    });
+
+    const parsed = executionTraceEnvelopeSchema.parse(trace);
+    expect(parsed.request.schemaVersion).toBe(COMPETITIVE_PARITY_SCHEMA_VERSION);
+    expect(parsed.result.status).toBe('success');
+    expect(parsed.result.output).toMatchObject({
+      providerId: 'qwen_local',
+      outputText: 'ok'
+    });
+  });
+
+  it('parses the approval decision seam and fixture contract', () => {
+    const decision = runtimePreDispatchDecisionSchema.parse({
+      outcome: 'approval_required',
+      approvalStatus: 'pending',
+      code: 'HUMAN_APPROVAL_REQUIRED',
+      message: 'needs review',
+      evidence: []
+    });
+    expect(decision.outcome).toBe('approval_required');
+
+    const fixturePath = path.resolve(
+      process.cwd(),
+      '../contracts/competitive-parity-foundations.v1.json'
+    );
+    const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
+    expect(fixture.schemaVersion).toBe(COMPETITIVE_PARITY_SCHEMA_VERSION);
+    expect(fixture.approvalHookOutcomes).toEqual(['allow', 'approval_required', 'blocked']);
+  });
+
+  it('round-trips session event primitives', () => {
+    const event = sessionEventRecordSchema.parse({
+      schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+      sessionId: 'session-1',
+      eventIndex: 1,
+      eventType: 'task_started',
+      payload: createExecutionRequestEnvelope({
+        operation: 'runtime.sub_sphere_query',
+        payload: { query: 'status' }
+      })
+    });
+    expect(event.payload).toMatchObject({
+      schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION
+    });
+  });
+});
