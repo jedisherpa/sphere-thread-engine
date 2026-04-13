@@ -61,5 +61,21 @@
     "allow",
     "approval_required",
     "blocked"
+  ],
+  "benchmarkResultFields": [
+    "benchmarkId",
+    "scenarioId",
+    "suite",
+    "repo",
+    "branch",
+    "commit",
+    "status",
+    "metrics",
+    "artifacts",
+    "startedAt",
+    "finishedAt",
+    "expectedSummary",
+    "observedSummary",
+    "timestamp"
   ]
 }

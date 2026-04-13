@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  benchmarkResultRecordSchema,
   COMPETITIVE_PARITY_SCHEMA_VERSION,
   createSessionEventRecord,
   createExecutionRequestEnvelope,
@@ -71,6 +72,7 @@ describe('competitiveParityContracts', () => {
       'failed',
       'completed'
     ]);
+    expect(fixture.benchmarkResultFields[0]).toBe('benchmarkId');
   });
 
   it('round-trips session event primitives', () => {
@@ -193,5 +195,27 @@ describe('competitiveParityContracts', () => {
       updatedAt: new Date().toISOString()
     });
     expect(summary.status).toBe('completed');
+  });
+
+  it('parses benchmark result primitives', () => {
+    const result = benchmarkResultRecordSchema.parse({
+      schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+      benchmarkId: 'retrieval-smoke',
+      scenarioId: 'local-tool-match',
+      suite: 'competitive-parity',
+      repo: 'engine',
+      branch: 'codex/competitive-parity-benchmarks',
+      commit: 'deadbeef',
+      status: 'passed',
+      metrics: { fixtureLoaded: true },
+      artifacts: [],
+      startedAt: '2026-04-12T12:00:00Z',
+      finishedAt: '2026-04-12T12:00:01Z',
+      expectedSummary: 'top1 match',
+      observedSummary: 'top1 match',
+      timestamp: '2026-04-12T12:00:01Z'
+    });
+    expect(result.benchmarkId).toBe('retrieval-smoke');
+    expect(result.status).toBe('passed');
   });
 });

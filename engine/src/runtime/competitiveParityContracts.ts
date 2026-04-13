@@ -42,6 +42,9 @@ export type VerificationStatus = z.infer<typeof verificationStatusSchema>;
 export const executionStatusSchema = z.enum(['success', 'approval_required', 'blocked', 'error']);
 export type ExecutionStatus = z.infer<typeof executionStatusSchema>;
 
+export const benchmarkStatusSchema = z.enum(['passed', 'failed', 'error']);
+export type BenchmarkStatus = z.infer<typeof benchmarkStatusSchema>;
+
 export const executionRequestEnvelopeSchema = z.object({
   schemaVersion: z.literal(COMPETITIVE_PARITY_SCHEMA_VERSION),
   operation: z.string().trim().min(1),
@@ -221,6 +224,25 @@ export const sessionSnapshotSchema = z.object({
   updatedAt: z.string().trim().min(1)
 });
 export type SessionSnapshotRecord = z.infer<typeof sessionSnapshotSchema>;
+
+export const benchmarkResultRecordSchema = z.object({
+  schemaVersion: z.literal(COMPETITIVE_PARITY_SCHEMA_VERSION),
+  benchmarkId: z.string().trim().min(1),
+  scenarioId: z.string().trim().min(1),
+  suite: z.string().trim().min(1),
+  repo: z.string().trim().min(1),
+  branch: z.string().trim().min(1),
+  commit: z.string().trim().min(1),
+  status: benchmarkStatusSchema.default('passed'),
+  metrics: z.unknown().default({}),
+  artifacts: z.array(executionArtifactReferenceSchema).default([]),
+  startedAt: z.string().trim().min(1),
+  finishedAt: z.string().trim().min(1),
+  expectedSummary: z.string().trim().min(1),
+  observedSummary: z.string().trim().min(1),
+  timestamp: z.string().trim().min(1)
+});
+export type BenchmarkResultRecord = z.infer<typeof benchmarkResultRecordSchema>;
 
 export const runtimePreDispatchInputSchema = z.object({
   route: z.string().trim().min(1),

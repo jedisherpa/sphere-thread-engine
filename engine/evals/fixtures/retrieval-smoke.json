@@ -1,0 +1,7 @@
+{
+  "benchmarkId": "retrieval-smoke",
+  "scenarioId": "local-tool-match",
+  "suite": "competitive-parity",
+  "expectedSummary": "engine retrieval should consume a stable candidate set",
+  "observedSummary": "scaffold fixture for retrieval smoke benchmark"
+}

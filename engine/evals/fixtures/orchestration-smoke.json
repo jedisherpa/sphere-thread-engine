@@ -1,0 +1,7 @@
+{
+  "benchmarkId": "orchestration-smoke",
+  "scenarioId": "bounded-task-graph",
+  "suite": "competitive-parity",
+  "expectedSummary": "engine should report a deterministic orchestration smoke result",
+  "observedSummary": "scaffold fixture for orchestration smoke benchmark"
+}
