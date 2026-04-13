@@ -306,6 +306,13 @@ export function createCodeWritingSkill(params: {
           message: 'Invalid code writing input.'
         };
       }
+      if (params.config.security?.requireHumanApproval) {
+        return {
+          allowed: false,
+          code: 'HUMAN_APPROVAL_REQUIRED',
+          message: 'Human approval is required before code-writing execution can proceed.'
+        };
+      }
       return {
         allowed: true
       };
