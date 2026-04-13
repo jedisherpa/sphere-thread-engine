@@ -9,6 +9,16 @@ export const executionIsolationSchema = z.enum([
 ]);
 export type ExecutionIsolationLevel = z.infer<typeof executionIsolationSchema>;
 
+export const executionNetworkPolicySchema = z.enum(['inherit', 'disabled']);
+export type ExecutionNetworkPolicy = z.infer<typeof executionNetworkPolicySchema>;
+
+export const executionFilesystemPolicySchema = z.enum([
+  'inherit',
+  'readonly',
+  'workspace_write'
+]);
+export type ExecutionFilesystemPolicy = z.infer<typeof executionFilesystemPolicySchema>;
+
 export const approvalRequirementSchema = z.enum(['none', 'human_review', 'policy_check']);
 export type ApprovalRequirement = z.infer<typeof approvalRequirementSchema>;
 
@@ -39,6 +49,8 @@ export const executionRequestEnvelopeSchema = z.object({
   subSphereId: z.string().trim().min(1).optional(),
   payload: z.unknown().default({}),
   isolation: executionIsolationSchema.default('in_process'),
+  networkPolicy: executionNetworkPolicySchema.default('inherit'),
+  filesystemPolicy: executionFilesystemPolicySchema.default('inherit'),
   approvalRequirement: approvalRequirementSchema.default('none')
 });
 export type ExecutionRequestEnvelope = z.infer<typeof executionRequestEnvelopeSchema>;
@@ -73,6 +85,11 @@ export const executionResultEnvelopeSchema = z.object({
   schemaVersion: z.literal(COMPETITIVE_PARITY_SCHEMA_VERSION),
   status: executionStatusSchema.default('success'),
   approvalStatus: approvalStatusSchema.default('not_required'),
+  actualIsolation: executionIsolationSchema.optional(),
+  networkPolicy: executionNetworkPolicySchema.default('inherit'),
+  filesystemPolicy: executionFilesystemPolicySchema.default('inherit'),
+  degraded: z.boolean().default(false),
+  degradationReason: z.string().trim().min(1).optional(),
   output: z.unknown().optional(),
   errorCode: z.string().trim().min(1).optional(),
   errorMessage: z.string().trim().min(1).optional(),
@@ -169,6 +186,8 @@ export function createExecutionRequestEnvelope(input: {
   subSphereId?: string;
   traceId?: string;
   isolation?: ExecutionIsolationLevel;
+  networkPolicy?: ExecutionNetworkPolicy;
+  filesystemPolicy?: ExecutionFilesystemPolicy;
   approvalRequirement?: ApprovalRequirement;
 }): ExecutionRequestEnvelope {
   return executionRequestEnvelopeSchema.parse({
@@ -178,6 +197,8 @@ export function createExecutionRequestEnvelope(input: {
     subSphereId: input.subSphereId,
     payload: input.payload ?? {},
     isolation: input.isolation ?? 'in_process',
+    networkPolicy: input.networkPolicy ?? 'inherit',
+    filesystemPolicy: input.filesystemPolicy ?? 'inherit',
     approvalRequirement: input.approvalRequirement ?? 'none'
   });
 }
@@ -185,6 +206,11 @@ export function createExecutionRequestEnvelope(input: {
 export function createExecutionResultEnvelope(input: {
   status?: ExecutionStatus;
   approvalStatus?: ApprovalStatus;
+  actualIsolation?: ExecutionIsolationLevel;
+  networkPolicy?: ExecutionNetworkPolicy;
+  filesystemPolicy?: ExecutionFilesystemPolicy;
+  degraded?: boolean;
+  degradationReason?: string;
   output?: unknown;
   errorCode?: string;
   errorMessage?: string;
@@ -194,6 +220,11 @@ export function createExecutionResultEnvelope(input: {
     schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
     status: input.status ?? 'success',
     approvalStatus: input.approvalStatus ?? 'not_required',
+    actualIsolation: input.actualIsolation,
+    networkPolicy: input.networkPolicy ?? 'inherit',
+    filesystemPolicy: input.filesystemPolicy ?? 'inherit',
+    degraded: input.degraded ?? false,
+    degradationReason: input.degradationReason,
     output: input.output,
     errorCode: input.errorCode,
     errorMessage: input.errorMessage,
@@ -209,6 +240,11 @@ export function createRuntimeQueryTrace(input: {
   traceId?: string;
   status?: ExecutionStatus;
   approvalStatus?: ApprovalStatus;
+  actualIsolation?: ExecutionIsolationLevel;
+  networkPolicy?: ExecutionNetworkPolicy;
+  filesystemPolicy?: ExecutionFilesystemPolicy;
+  degraded?: boolean;
+  degradationReason?: string;
   errorCode?: string;
   errorMessage?: string;
   evidence?: ExecutionEvidenceRecord[];
@@ -221,11 +257,19 @@ export function createRuntimeQueryTrace(input: {
       payload: {
         query: input.query,
         providerId: input.providerId
-      }
+      },
+      isolation: input.actualIsolation ?? 'in_process',
+      networkPolicy: input.networkPolicy ?? 'inherit',
+      filesystemPolicy: input.filesystemPolicy ?? 'inherit'
     }),
     result: createExecutionResultEnvelope({
       status: input.status ?? 'success',
       approvalStatus: input.approvalStatus ?? 'not_required',
+      actualIsolation: input.actualIsolation,
+      networkPolicy: input.networkPolicy,
+      filesystemPolicy: input.filesystemPolicy,
+      degraded: input.degraded,
+      degradationReason: input.degradationReason,
       output:
         input.outputText === undefined
           ? undefined

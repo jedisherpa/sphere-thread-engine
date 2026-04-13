@@ -22,6 +22,8 @@ describe('competitiveParityContracts', () => {
     const parsed = executionTraceEnvelopeSchema.parse(trace);
     expect(parsed.request.schemaVersion).toBe(COMPETITIVE_PARITY_SCHEMA_VERSION);
     expect(parsed.result.status).toBe('success');
+    expect(parsed.request.networkPolicy).toBe('inherit');
+    expect(parsed.result.filesystemPolicy).toBe('inherit');
     expect(parsed.result.output).toMatchObject({
       providerId: 'qwen_local',
       outputText: 'ok'
@@ -61,5 +63,31 @@ describe('competitiveParityContracts', () => {
     expect(event.payload).toMatchObject({
       schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION
     });
+  });
+
+  it('allows additive isolation result fields in the shared contract', () => {
+    const trace = executionTraceEnvelopeSchema.parse({
+      request: createExecutionRequestEnvelope({
+        operation: 'runtime.sub_sphere_query',
+        payload: { query: 'status' },
+        isolation: 'sandbox_preferred',
+        networkPolicy: 'disabled',
+        filesystemPolicy: 'readonly'
+      }),
+      result: {
+        schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+        status: 'success',
+        approvalStatus: 'not_required',
+        actualIsolation: 'in_process',
+        networkPolicy: 'disabled',
+        filesystemPolicy: 'readonly',
+        degraded: true,
+        degradationReason: 'sandbox_local unavailable; fell back to in_process',
+        evidence: [],
+        artifacts: []
+      }
+    });
+    expect(trace.result.degraded).toBe(true);
+    expect(trace.result.actualIsolation).toBe('in_process');
   });
 });
