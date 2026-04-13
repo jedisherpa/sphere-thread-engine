@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createAgentConfig } from './agentConfig.js';
 import { createCodeWritingSkill } from './codeWritingSkill.js';
+import type {
+  ExecutionSubstrate,
+  ExecutionSubstrateResult
+} from '../runtime/executionSubstrate.js';
 
 function createSkillConfig(overrides: Record<string, unknown> = {}) {
   return createAgentConfig({
@@ -84,8 +88,8 @@ describe('codeWritingSkill', () => {
     const validateAction = vi.fn(async () => ({
       allowed: true
     }));
-    const executionSubstrate = {
-      execute: vi.fn(async () => ({
+    const executionSubstrate: ExecutionSubstrate = {
+      execute: vi.fn(async (): Promise<ExecutionSubstrateResult> => ({
         mode: 'sandbox_local',
         grantedIsolation: 'sandbox_preferred',
         networkPolicy: 'disabled',

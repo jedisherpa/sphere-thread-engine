@@ -777,6 +777,8 @@ export function createRuntimeRoutes(options: RuntimeRouteOptions = {}): Router {
               providerId: requestedProviderId
             },
             isolation: 'in_process',
+            networkPolicy: 'inherit',
+            filesystemPolicy: 'inherit',
             approvalRequirement: 'none'
           }
         })
