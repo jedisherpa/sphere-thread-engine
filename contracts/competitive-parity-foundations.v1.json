@@ -43,6 +43,20 @@
     "freshnessSensitive",
     "sources"
   ],
+  "orchestrationNodeKinds": [
+    "skill",
+    "aggregate",
+    "verify"
+  ],
+  "orchestrationNodeStatuses": [
+    "pending",
+    "ready",
+    "running",
+    "waiting_approval",
+    "blocked",
+    "failed",
+    "completed"
+  ],
   "approvalHookOutcomes": [
     "allow",
     "approval_required",

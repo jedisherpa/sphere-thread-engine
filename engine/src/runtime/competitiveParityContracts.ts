@@ -177,6 +177,51 @@ export const resumableSessionRecordSchema = z.object({
 });
 export type ResumableSessionRecord = z.infer<typeof resumableSessionRecordSchema>;
 
+export const orchestrationNodeKindSchema = z.enum(['skill', 'aggregate', 'verify']);
+export type OrchestrationNodeKind = z.infer<typeof orchestrationNodeKindSchema>;
+
+export const orchestrationNodeStatusSchema = z.enum([
+  'pending',
+  'ready',
+  'running',
+  'waiting_approval',
+  'blocked',
+  'failed',
+  'completed'
+]);
+export type OrchestrationNodeStatus = z.infer<typeof orchestrationNodeStatusSchema>;
+
+export const orchestrationSessionStatusSchema = z.object({
+  sessionId: z.string().trim().min(1),
+  traceId: z.string().trim().min(1),
+  rootNodeId: z.string().trim().min(1),
+  status: orchestrationNodeStatusSchema,
+  totalNodes: z.number().int().nonnegative(),
+  completedNodes: z.number().int().nonnegative(),
+  blockedNodes: z.number().int().nonnegative(),
+  failedNodes: z.number().int().nonnegative(),
+  activeNodeIds: z.array(z.string().trim().min(1)).default([]),
+  latestEventType: z.string().trim().min(1).optional(),
+  snapshotPath: z.string().trim().min(1).optional(),
+  updatedAt: z.string().trim().min(1)
+});
+export type OrchestrationSessionStatus = z.infer<typeof orchestrationSessionStatusSchema>;
+
+export const sessionSnapshotSchema = z.object({
+  schemaVersion: z.literal(COMPETITIVE_PARITY_SCHEMA_VERSION),
+  session: resumableSessionRecordSchema,
+  nodes: z.array(taskGraphNodeRecordSchema).default([]),
+  subtasks: z.array(subtaskRecordSchema).default([]),
+  latestEventIndex: z.number().int().nonnegative(),
+  verification: verificationOutcomeRecordSchema.optional(),
+  activeNodeIds: z.array(z.string().trim().min(1)).default([]),
+  completedNodeIds: z.array(z.string().trim().min(1)).default([]),
+  blockedNodeIds: z.array(z.string().trim().min(1)).default([]),
+  failedNodeIds: z.array(z.string().trim().min(1)).default([]),
+  updatedAt: z.string().trim().min(1)
+});
+export type SessionSnapshotRecord = z.infer<typeof sessionSnapshotSchema>;
+
 export const runtimePreDispatchInputSchema = z.object({
   route: z.string().trim().min(1),
   request: executionRequestEnvelopeSchema
@@ -216,6 +261,21 @@ export type RuntimePreDispatchDecision = z.infer<typeof runtimePreDispatchDecisi
 export type RuntimePreDispatchHook = (
   input: RuntimePreDispatchInput
 ) => RuntimePreDispatchDecision;
+
+export function createSessionEventRecord(input: {
+  sessionId: string;
+  eventIndex: number;
+  eventType: string;
+  payload?: unknown;
+}): SessionEventRecord {
+  return sessionEventRecordSchema.parse({
+    schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+    sessionId: input.sessionId,
+    eventIndex: input.eventIndex,
+    eventType: input.eventType,
+    payload: input.payload ?? {}
+  });
+}
 
 export function createExecutionRequestEnvelope(input: {
   operation: string;

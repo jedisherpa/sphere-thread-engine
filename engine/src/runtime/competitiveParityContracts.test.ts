@@ -3,11 +3,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   COMPETITIVE_PARITY_SCHEMA_VERSION,
+  createSessionEventRecord,
   createExecutionRequestEnvelope,
   createRuntimeQueryTrace,
   executionTraceEnvelopeSchema,
   toolRetrievalPlanRecordSchema,
+  orchestrationSessionStatusSchema,
   runtimePreDispatchDecisionSchema,
+  sessionSnapshotSchema,
   sessionEventRecordSchema
 } from './competitiveParityContracts.js';
 
@@ -58,11 +61,20 @@ describe('competitiveParityContracts', () => {
       'freshnessSensitive',
       'sources'
     ]);
+    expect(fixture.orchestrationNodeKinds).toEqual(['skill', 'aggregate', 'verify']);
+    expect(fixture.orchestrationNodeStatuses).toEqual([
+      'pending',
+      'ready',
+      'running',
+      'waiting_approval',
+      'blocked',
+      'failed',
+      'completed'
+    ]);
   });
 
   it('round-trips session event primitives', () => {
-    const event = sessionEventRecordSchema.parse({
-      schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+    const event = createSessionEventRecord({
       sessionId: 'session-1',
       eventIndex: 1,
       eventType: 'task_started',
@@ -128,5 +140,58 @@ describe('competitiveParityContracts', () => {
       sourceKind: 'cached_web',
       freshnessSensitive: true
     });
+  });
+
+  it('parses orchestration session summaries and snapshots', () => {
+    const session = {
+      schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+      sessionId: 'session-1',
+      traceId: 'trace-1',
+      rootNodeId: 'verify-plan',
+      eventLogPath: '/tmp/session-1.ndjson',
+      snapshotPath: '/tmp/session-1.json'
+    };
+    const snapshot = sessionSnapshotSchema.parse({
+      schemaVersion: COMPETITIVE_PARITY_SCHEMA_VERSION,
+      session,
+      nodes: [
+        {
+          nodeId: 'verify-plan',
+          title: 'Verify plan',
+          status: 'completed'
+        }
+      ],
+      subtasks: [
+        {
+          subtaskId: 'subtask-1',
+          nodeId: 'verify-plan',
+          description: 'Validate aggregate output',
+          status: 'completed'
+        }
+      ],
+      latestEventIndex: 4,
+      activeNodeIds: [],
+      completedNodeIds: ['verify-plan'],
+      blockedNodeIds: [],
+      failedNodeIds: [],
+      updatedAt: new Date().toISOString()
+    });
+    expect(snapshot.session.sessionId).toBe('session-1');
+
+    const summary = orchestrationSessionStatusSchema.parse({
+      sessionId: 'session-1',
+      traceId: 'trace-1',
+      rootNodeId: 'verify-plan',
+      status: 'completed',
+      totalNodes: 1,
+      completedNodes: 1,
+      blockedNodes: 0,
+      failedNodes: 0,
+      activeNodeIds: [],
+      latestEventType: 'session_completed',
+      snapshotPath: '/tmp/session-1.json',
+      updatedAt: new Date().toISOString()
+    });
+    expect(summary.status).toBe('completed');
   });
 });
