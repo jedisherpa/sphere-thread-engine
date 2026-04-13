@@ -120,7 +120,8 @@ async function callAsText(params: {
     model: orchestrator.model,
     messages: params.messages,
     temperature: params.temperature ?? 0.3,
-    max_tokens: params.max_tokens ?? 1400
+    max_tokens: params.max_tokens ?? 1400,
+    cache: { enabled: true }
   });
 
   if (isAsyncIterable<ChatChunk>(resp)) {
@@ -196,7 +197,8 @@ export async function generateHint(params: {
     model: generation.model,
     messages,
     temperature: 0.7,
-    max_tokens: 300
+    max_tokens: 300,
+    cache: { enabled: false }
   });
 
   if (isAsyncIterable<ChatChunk>(resp)) {
@@ -229,7 +231,8 @@ export async function generatePositionSummary(params: {
     model: orchestrator.model,
     messages,
     temperature: 0.4,
-    max_tokens: 120
+    max_tokens: 120,
+    cache: { enabled: true }
   });
 
   if (isAsyncIterable<ChatChunk>(resp)) {

@@ -69,7 +69,11 @@ export const executionEvidenceRecordSchema = z.object({
   kind: z.string().trim().min(1),
   summary: z.string().trim().min(1),
   details: z.unknown().default({}),
-  artifacts: z.array(executionArtifactReferenceSchema).default([])
+  artifacts: z.array(executionArtifactReferenceSchema).default([]),
+  cacheStatus: z.enum(['hit', 'miss', 'bypassed']).optional(),
+  cacheKeyDigest: z.string().trim().min(1).optional(),
+  cacheReason: z.string().trim().min(1).optional(),
+  cacheCreatedAt: z.string().trim().min(1).optional()
 });
 export type ExecutionEvidenceRecord = z.infer<typeof executionEvidenceRecordSchema>;
 

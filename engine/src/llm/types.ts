@@ -3,12 +3,26 @@ export type ChatMessage = {
   content: string;
 };
 
+export type PromptCacheRequest = {
+  enabled?: boolean;
+  privacy?: 'default' | 'private';
+  freshness?: 'stable' | 'live';
+};
+
+export type PromptCacheMetadata = {
+  status: 'hit' | 'miss' | 'bypassed';
+  keyDigest?: string;
+  reason?: string;
+  createdAt?: string;
+};
+
 export type ChatParams = {
   model: string;
   messages: ChatMessage[];
   stream?: boolean;
   temperature?: number;
   max_tokens?: number;
+  cache?: PromptCacheRequest;
 };
 
 export type ChatChoice = {
@@ -19,6 +33,7 @@ export type ChatChoice = {
 export type ChatResponse = {
   choices: ChatChoice[];
   usage?: { prompt_tokens: number; completion_tokens: number };
+  cache?: PromptCacheMetadata;
 };
 
 export type ChatChunk = {

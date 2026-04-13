@@ -9,3 +9,4 @@ coverage
 *.db
 .vscode
 .idea
+engine/.sphere-thread-engine/
