@@ -1,0 +1,72 @@
+repository: jedisherpa/sphere-thread-engine
+production_branch: main
+baseline_commit: ca6ce6250250f1963bdd1bf0e7127e361847000a
+target_role: predecessor_service supplying synchronous deliberation engine for community and deliberation lineage
+workstreams:
+  - name: stabilize_env_migrations
+    tasks:
+      - align_required_vars
+      - repair_drizzle_journal
+    dependencies: []
+    interface_locks: []
+  - name: resolve_v1_commands
+    tasks:
+      - add_worker_handlers_or_remove_endpoints
+    dependencies:
+      - stabilize_env_migrations
+    interface_locks:
+      - new_command_type
+  - name: governance_remediation
+    tasks:
+      - add_c2_middleware
+      - replace_boolean_approval
+      - seed_contact_lenses_or_deny
+    dependencies:
+      - stabilize_env_migrations
+    interface_locks:
+      - approval_schema
+      - c2_auth_model
+dependencies:
+  - postgresql
+  - pg-boss
+  - openai_compatible_providers
+  - telegram_initdata
+contracts:
+  - name: v2_admin_player_routes
+    status: implemented
+    version: none
+  - name: sphere_thread_envelopes
+    status: implemented
+    version: none
+  - name: cdiss_dispatch_event
+    status: Proposed — interface lock required
+    version: none
+  - name: telegram_identity_token
+    status: Proposed — interface lock required
+    version: none
+milestones:
+  - name: M1_env_migration_fixes
+    evidence: ci_pass_migration_journal_updated
+  - name: M2_v1_command_resolution
+    evidence: worker_test_coverage
+  - name: M3_governance_approvals
+    evidence: signed_hd_record
+test_gates:
+  - unit_state_assignment_governance
+  - contract_v2_sphere_thread
+  - integration_worker_websocket_tma
+  - e2e_v2_happy_path
+  - failure_unknown_command_quorum
+  - security_c2_unauth_cleartext
+  - governance_contact_lens_denial
+  - accessibility_keyboard_aria
+  - release_ci_docker_migration
+  - runtime_health_export_log
+approval_gates:
+  - secret_rotation
+  - c2_auth_model
+  - citadel_routing_decision
+  - contact_lens_policy
+  - tma_workspace_status
+  - any_interface_lock
+central_integration_repository: https://github.com/jedisherpa/prism-gt-broadcast-integration

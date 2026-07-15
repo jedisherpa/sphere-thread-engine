@@ -1,0 +1,61 @@
+{
+  "identity": "repository-docs-jedisherpa__sphere-thread-engine",
+  "stage": "repository_documentation_package_repair_1",
+  "status": "complete",
+  "provider": "xAI",
+  "model_requested": "grok-4.3",
+  "model_returned": "grok-4.3",
+  "model_route": "direct_xai_api_chat_completions",
+  "reasoning_effort": "high",
+  "attempt": 1,
+  "started_at": "2026-07-15T04:39:07.331494+00:00",
+  "completed_at": "2026-07-15T04:40:25.800931+00:00",
+  "prompt_chars": 142075,
+  "prompt_sha256": "4683ead8fa48127bbfcf46be1a55b15010d8cbc7830e94b2fce22cd7d15d66d4",
+  "output_chars": 30149,
+  "output_sha256": "fa45c3371b79ebce13e7be819d884b3e5af619fdb4136353b3c50f715231921e",
+  "finish_reason": "stop",
+  "usage": {
+    "prompt_tokens": 34035,
+    "completion_tokens": 7038,
+    "total_tokens": 43528,
+    "prompt_tokens_details": {
+      "text_tokens": 34035,
+      "audio_tokens": 0,
+      "image_tokens": 0,
+      "cached_tokens": 448
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 2455,
+      "audio_tokens": 0,
+      "accepted_prediction_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "num_sources_used": 0,
+    "cost_in_usd_ticks": 658058500
+  },
+  "request_id": "7164bfe8-dd7e-9df2-a9ce-9b6ecfcd7d5b",
+  "independence_control": "Stateless direct xAI request. Messages contained only this expert's system prompt, assigned lens, frozen shared evidence, and this expert's own checkpoints.",
+  "repository": "jedisherpa/sphere-thread-engine",
+  "identifier": "jedisherpa__sphere-thread-engine",
+  "production_branch": "main",
+  "baseline_commit": "ca6ce6250250f1963bdd1bf0e7127e361847000a",
+  "output_dir": "/home/ubuntu/prism_gt_integration_work/generated-repository-docs/jedisherpa__sphere-thread-engine",
+  "files": [
+    "README.md",
+    "CURRENT_STATE.md",
+    "ROLE_IN_ECOSYSTEM.md",
+    "TARGET_ARCHITECTURE.md",
+    "INTEGRATION_CONTRACTS.md",
+    "IMPLEMENTATION_PLAN.md",
+    "TEST_AND_ACCEPTANCE_PLAN.md",
+    "RISKS_AND_OPEN_QUESTIONS.md",
+    "AGENT_HANDOFF.md",
+    "implementation-manifest.yaml"
+  ],
+  "total_chars": 29740,
+  "package_sha256": "2993188f58cc559f390410c3e263dcb0000093d2172473dc240079f54a846220",
+  "repository_report_sha256": "a9578f8b02a080df788aaab738413c1a253d352a6fb5865f6e405f82698ac5e2",
+  "synthesis_sha256": "619f29eee2e348afb15515fae3d4e5eda1612f0b6c9e48934148656612c6b914",
+  "shared_evidence_sha256": "e2e6028ef2e19905b8d72b90aa92cb4370ffa3a4e604d08d211c3390a329e76d"
+}
